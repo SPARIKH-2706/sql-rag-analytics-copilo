@@ -1,4 +1,4 @@
-import os
+﻿import os
 import uuid
 import tempfile
 import pandas as pd
@@ -12,10 +12,16 @@ from src.chain import build_analytics_chain
 from src.callbacks import TelemetryCallbackHandler
 
 load_dotenv()
+try:
+    for k in ('GOOGLE_API_KEY', 'PINECONE_API_KEY', 'PINECONE_INDEX_NAME'):
+        if k in st.secrets and not os.environ.get(k):
+            os.environ[k] = str(st.secrets[k])
+except Exception:
+    pass
 
 st.set_page_config(
     page_title="Hybrid SQL + Document RAG Copilot",
-    page_icon="📊",
+    page_icon="ðŸ“Š",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -216,7 +222,7 @@ with col_title:
     st.markdown('<h1 class="hero-title">Hybrid SQL + Document RAG</h1>', unsafe_allow_html=True)
 
 with col_sql:
-    with st.popover("🗄️ + SQL Data", use_container_width=True):
+    with st.popover("ðŸ—„ï¸ + SQL Data", use_container_width=True):
         tabular_files = st.file_uploader(
             "CSV or Excel",
             type=["csv", "xlsx", "xls"],
@@ -233,7 +239,7 @@ with col_sql:
                 st.warning("Upload a CSV or Excel file first.")
 
 with col_rag:
-    with st.popover("📄 + RAG Docs", use_container_width=True):
+    with st.popover("ðŸ“„ + RAG Docs", use_container_width=True):
         doc_files = st.file_uploader(
             "PDF or TXT",
             type=["pdf", "txt"],
@@ -251,21 +257,21 @@ with col_rag:
                 st.warning("Upload a PDF or TXT file first.")
 
 with col_theme:
-    new_dark = st.toggle("🌙" if is_dark else "☀️", value=is_dark, help="Toggle Dark / Light Mode")
+    new_dark = st.toggle("ðŸŒ™" if is_dark else "â˜€ï¸", value=is_dark, help="Toggle Dark / Light Mode")
     if new_dark != is_dark:
         st.session_state.dark_mode = new_dark
         st.rerun()
 
 # --- Compact Status Pills ---
 sql_pill = (
-    f'<span class="pill pill-active">🗄️ SQL: {len(st.session_state.active_tables)} table(s) ready</span>'
+    f'<span class="pill pill-active">ðŸ—„ï¸ SQL: {len(st.session_state.active_tables)} table(s) ready</span>'
     if st.session_state.active_tables
-    else '<span class="pill">🗄️ SQL: No tables loaded</span>'
+    else '<span class="pill">ðŸ—„ï¸ SQL: No tables loaded</span>'
 )
 rag_pill = (
-    f'<span class="pill pill-active">📄 RAG: {len(st.session_state.indexed_docs)} doc(s) indexed</span>'
+    f'<span class="pill pill-active">ðŸ“„ RAG: {len(st.session_state.indexed_docs)} doc(s) indexed</span>'
     if st.session_state.rag_indexed
-    else '<span class="pill">📄 RAG: No docs indexed</span>'
+    else '<span class="pill">ðŸ“„ RAG: No docs indexed</span>'
 )
 st.markdown(f'<div class="status-bar">{sql_pill}{rag_pill}</div>', unsafe_allow_html=True)
 
@@ -299,10 +305,10 @@ for msg in st.session_state.messages:
             c = msg["chart"]
             render_chart(c["type"], c["title"], c["labels"], c["values"], c["x"], c["y"])
         if msg.get("sql"):
-            with st.expander("🔍 Verified Read-Only SQL"):
+            with st.expander("ðŸ” Verified Read-Only SQL"):
                 st.code(msg["sql"], language="sql")
         if msg.get("sources"):
-            with st.expander("📄 Retrieved Document Sources"):
+            with st.expander("ðŸ“„ Retrieved Document Sources"):
                 st.markdown(msg["sources"])
         if msg.get("meta"):
             st.caption(msg["meta"])
@@ -311,7 +317,7 @@ for msg in st.session_state.messages:
 # --- Chat Input & Execution ---
 if prompt := st.chat_input("Ask a question about your SQL tables or uploaded documents..."):
     if not st.session_state.active_tables and not st.session_state.rag_indexed:
-        st.warning("Click **🗄️ + SQL Data** or **📄 + RAG Docs** at the top right to upload data first.")
+        st.warning("Click **ðŸ—„ï¸ + SQL Data** or **ðŸ“„ + RAG Docs** at the top right to upload data first.")
         st.stop()
 
     st.session_state.messages.append({"role": "user", "content": prompt})
@@ -369,18 +375,18 @@ if prompt := st.chat_input("Ask a question about your SQL tables or uploaded doc
 
                 sql_query = result.get("sql_query")
                 if sql_query:
-                    with st.expander("🔍 Verified Read-Only SQL"):
+                    with st.expander("ðŸ” Verified Read-Only SQL"):
                         st.code(sql_query, language="sql")
 
                 sources = result.get("sources")
                 if sources:
-                    with st.expander("📄 Retrieved Document Sources"):
+                    with st.expander("ðŸ“„ Retrieved Document Sources"):
                         st.markdown(sources)
 
                 metrics = telemetry.get_metrics()
                 route = result.get("route", "unknown")
                 meta_text = (
-                    f"Route: `{route}` • Latency: `{metrics['latency_sec']}s` • "
+                    f"Route: `{route}` â€¢ Latency: `{metrics['latency_sec']}s` â€¢ "
                     f"Tokens: `{metrics['total_tokens']}`"
                 )
                 st.caption(meta_text)
@@ -397,6 +403,7 @@ if prompt := st.chat_input("Ask a question about your SQL tables or uploaded doc
                 )
             except Exception as e:
                 st.error(f"Error: {e}")
+
 
 
 
